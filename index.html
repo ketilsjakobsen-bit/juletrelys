@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juletrelys – iSparkle-styring</title>
+<style>
+  :root { --bg:#10201a; --kort:#1b3329; --tekst:#f3f6f4; --aksent:#e0b341; --rød:#c0392b; --grønn:#2e8b57; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--tekst); }
+  main { max-width:560px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.5rem; margin:4px 0 12px; }
+  h2 { font-size:1.1rem; margin:0 0 10px; }
+  section { background:var(--kort); border-radius:14px; padding:14px; margin-bottom:14px; }
+  button { font-size:1.1rem; padding:16px 12px; border:0; border-radius:12px; background:#2f5244; color:var(--tekst); width:100%; cursor:pointer; }
+  button:active { transform:scale(.98); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .rad { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+  .rad:last-child { margin-bottom:0; }
+  .hoved { background:var(--aksent); color:#222; font-weight:700; }
+  .på { background:var(--grønn); font-weight:700; }
+  .av { background:var(--rød); font-weight:700; }
+  label { display:block; margin:8px 0 4px; }
+  input[type=range] { width:100%; height:36px; }
+  input[type=text], input[type=time] { font-size:1.1rem; padding:10px; border-radius:10px; border:1px solid #456; width:100%; background:#0d1a15; color:var(--tekst); }
+  #status { font-weight:600; margin:8px 0 0; }
+  #logg { background:#06100c; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.85rem; height:200px; overflow:auto; padding:8px; border-radius:10px; white-space:pre-wrap; }
+  .liten { font-size:.85rem; opacity:.8; }
+  details summary { cursor:pointer; font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎄 Juletrelys</h1>
+
+  <section>
+    <button id="kobleTil" class="hoved">Koble til lysene</button>
+    <div class="rad" style="margin-top:10px">
+      <button id="kobleTilAlle">Vis alle enheter</button>
+      <button id="kobleFra" disabled>Koble fra</button>
+    </div>
+    <p id="status">Ikke tilkoblet</p>
+    <p class="liten" id="stotte"></p>
+  </section>
+
+  <section>
+    <h2>Av og på</h2>
+    <div class="rad">
+      <button id="paa" class="på krever">På</button>
+      <button id="av" class="av krever">Av</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Fast lys</h2>
+    <label for="lysstyrke">Lysstyrke: <span id="lysstyrkeVerdi">7</span> av 10</label>
+    <input type="range" id="lysstyrke" min="0" max="10" value="7">
+    <div class="rad">
+      <button id="fastHvit" class="krever">Fast hvit</button>
+      <button id="fastFarge" class="krever">Fast flerfarget</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Fade (pulserende)</h2>
+    <label for="fart">Tid for inn/ut: <span id="fartVerdi">5,0</span> sek</label>
+    <input type="range" id="fart" min="1" max="200" value="50">
+    <div class="rad">
+      <button id="fadeHvit" class="krever">Fade hvit</button>
+      <button id="fadeFarge" class="krever">Fade flerfarget</button>
+    </div>
+    <div class="rad">
+      <button id="fadeBegge" class="krever" style="grid-column:1 / span 2">Fade hvit og farger annenhver</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Timer (valgfritt)</h2>
+    <p class="liten">Klokka i boksen settes til telefonens klokkeslett når du lagrer.</p>
+    <div class="rad">
+      <div><label for="start">Slå på</label><input type="time" id="start" value="16:00"></div>
+      <div><label for="slutt">Slå av</label><input type="time" id="slutt" value="23:00"></div>
+    </div>
+    <div class="rad">
+      <button id="lagreTimer" class="krever">Lagre timer</button>
+      <button id="slettTimer" class="krever">Slett timer</button>
+    </div>
+  </section>
+
+  <section>
+    <details>
+      <summary>Avansert / testing</summary>
+      <label for="appkode">App-kode fra boksen</label>
+      <input type="text" id="appkode" value="Qidl" autocomplete="off">
+      <p class="liten">Koden brukes ikke i den kjente protokollen. Knappen sender den rått (uten teller) bare som et forsøk.</p>
+      <div class="rad"><button id="sendAppkode" class="krever" style="grid-column:1 / span 2">Send app-kode (forsøk)</button></div>
+      <label for="raa">Rå kommando (uten teller, f.eks. PT1110700007000 eller PW1). Flere kan skilles med komma.</label>
+      <input type="text" id="raa" placeholder="PT1110700007000" autocomplete="off">
+      <div class="rad" style="margin-top:10px">
+        <button id="sendRaa" class="krever">Send</button>
+        <button id="sendRaaAvslutt" class="krever">Send + aktiver</button>
+      </div>
+      <p class="liten">«Send + aktiver» legger til avslutningskommandoen PT0000000000000 til slutt, slik PT-kommandoer trenger.</p>
+    </details>
+  </section>
+
+  <section>
+    <h2>Logg</h2>
+    <div id="logg"></div>
+    <div class="rad" style="margin-top:10px"><button id="tomLogg">Tøm logg</button><button id="kopierLogg">Kopier logg</button></div>
+  </section>
+</main>
+
+<script>
+'use strict';
+// Protokoll fra github.com/lochstar/isparkle-ble (Nordic UART Service)
+const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_TX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // skriv hit
+const NUS_RX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // varsler (AK/NA)
+// Ekstra tjenester vi ber om tilgang til, bare for å kunne liste dem hvis boksen bruker noe annet
+const EKSTRA_TJENESTER = [0xfff0, 0xffe0, 0xffd0, 0xffb0, 0xfee7, 0x1800, 0x1801, 0x180a];
+const AVSLUTT = '0000000000000';
+const TYPER = ['PT', 'PW', 'SP', 'TM'];
+
+let enhet = null, tx = null, rx = null, utenSvar = false;
+let teller = 0;
+let ko = Promise.resolve();
+
+const $ = (id) => document.getElementById(id);
+const tekstKoder = new TextEncoder();
+const tekstDekoder = new TextDecoder();
+
+function logg(tekst) {
+  const t = new Date().toLocaleTimeString('nb-NO');
+  const el = $('logg');
+  el.textContent += `[${t}] ${tekst}\n`;
+  el.scrollTop = el.scrollHeight;
+}
+function settStatus(tekst) { $('status').textContent = tekst; }
+function oppdaterKnapper() {
+  const tilkoblet = !!tx;
+  document.querySelectorAll('.krever').forEach((b) => { b.disabled = !tilkoblet; });
+  $('kobleFra').disabled = !enhet;
+}
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const to = (n) => String(n).padStart(2, '0');
+const tre = (n) => String(n).padStart(3, '0');
+
+// Samme format som getCmdString i isparkle-ble: 2-sifret teller + type (PT som standard) + verdi
+function lagKommando(verdi) {
+  verdi = verdi.replace(/\s+/g, '');
+  const type = TYPER.includes(verdi.slice(0, 2)) ? '' : 'PT';
+  const kmd = `${to(teller % 100)}${type}${verdi}`;
+  teller = (teller + 1) % 100;
+  return kmd;
+}
+
+async function skrivRaa(streng) {
+  if (!tx) throw new Error('Ikke tilkoblet');
+  const data = tekstKoder.encode(streng);
+  for (let i = 0; i < data.length; i += 20) {
+    const bit = data.slice(i, i + 20);
+    if (utenSvar && tx.writeValueWithoutResponse) await tx.writeValueWithoutResponse(bit);
+    else if (tx.writeValueWithResponse) await tx.writeValueWithResponse(bit);
+    else await tx.writeValue(bit);
+  }
+}
+
+// Kø slik at bare én GATT-skriving skjer om gangen
+function send(verdier, { avslutt = false, raa = false } = {}) {
+  const liste = Array.isArray(verdier) ? verdier.slice() : [verdier];
+  if (avslutt) liste.push(AVSLUTT);
+  ko = ko.then(async () => {
+    for (const v of liste) {
+      const kmd = raa ? v : lagKommando(v);
+      try {
+        await skrivRaa(kmd);
+        logg(`→ ${kmd}`);
+      } catch (e) {
+        logg(`✗ ${kmd}: ${e.message}`);
+      }
+      await pause(150);
+    }
+  });
+  return ko;
+}
+
+// PT-verdi: farge(2) funksjon(1) lysstyrke(2) tid(3) lysstyrke(2) tid(3) = 13 tegn
+const FARGE = { flerfarget: '10', hvit: '11' };
+function ptFast(farge, styrke) { return `${FARGE[farge]}1${to(styrke)}000${to(styrke)}000`; }
+function ptFade(farge, tid) { return `${FARGE[farge]}200${tre(tid)}00${tre(tid)}`; }
+
+let sisteModus = ['1120005000050']; // samme standard som isparkle-ble bruker ved «on»
+function settModus(ptListe) {
+  sisteModus = ptListe;
+  return send(ptListe, { avslutt: true });
+}
+
+function lysstyrke() { return Number($('lysstyrke').value); }
+function fart() { return Number($('fart').value); }
+
+async function kobleTil(visAlle) {
+  if (!navigator.bluetooth) {
+    alert('Denne nettleseren støtter ikke Bluetooth fra nettsider. Bruk Chrome på PC/Mac/Android, eller Bluefy på iPhone.');
+    return;
+  }
+  try {
+    const valg = visAlle
+      ? { acceptAllDevices: true, optionalServices: [NUS_SERVICE, ...EKSTRA_TJENESTER] }
+      : { filters: [{ services: [NUS_SERVICE] }], optionalServices: EKSTRA_TJENESTER };
+    settStatus('Velg lysene i listen …');
+    enhet = await navigator.bluetooth.requestDevice(valg);
+    enhet.addEventListener('gattserverdisconnected', vedFrakobling);
+    logg(`Valgt enhet: ${enhet.name || '(uten navn)'} (${enhet.id})`);
+    settStatus('Kobler til …');
+    const server = await enhet.gatt.connect();
+    await finnKarakteristikker(server);
+  } catch (e) {
+    logg(`Feil ved tilkobling: ${e.message}`);
+    settStatus('Ikke tilkoblet');
+  }
+  oppdaterKnapper();
+}
+
+function egenskaper(k) {
+  const p = k.properties, ut = [];
+  ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].forEach((n) => { if (p[n]) ut.push(n); });
+  return ut.join(',');
+}
+
+async function finnKarakteristikker(server) {
+  tx = rx = null;
+  let tjenester = [];
+  try { tjenester = await server.getPrimaryServices(); } catch (e) { logg(`Kunne ikke liste tjenester: ${e.message}`); }
+  const alle = [];
+  for (const s of tjenester) {
+    logg(`Tjeneste ${s.uuid}`);
+    let ks = [];
+    try { ks = await s.getCharacteristics(); } catch (e) { logg(`  (kunne ikke lese karakteristikker: ${e.message})`); }
+    for (const k of ks) { logg(`  ${k.uuid} [${egenskaper(k)}]`); alle.push(k); }
+  }
+  tx = alle.find((k) => k.uuid === NUS_TX) || null;
+  rx = alle.find((k) => k.uuid === NUS_RX) || null;
+  if (!tx || !rx) {
+    // Reserve: første skrivbare og første varslende karakteristikk
+    tx = tx || alle.find((k) => k.properties.write || k.properties.writeWithoutResponse) || null;
+    rx = rx || alle.find((k) => k.properties.notify || k.properties.indicate) || null;
+    if (tx) logg(`Fant ikke Nordic UART. Prøver ${tx.uuid} for skriving${rx ? ' og ' + rx.uuid + ' for svar' : ''}.`);
+  }
+  if (!tx) {
+    settStatus('Tilkoblet, men fant ingen kanal å sende på. Se loggen.');
+    return;
+  }
+  utenSvar = !!tx.properties.writeWithoutResponse;
+  if (rx) {
+    try {
+      rx.addEventListener('characteristicvaluechanged', (ev) => {
+        const v = tekstDekoder.decode(ev.target.value);
+        let tolkning = '';
+        if (/AK/.test(v)) tolkning = ' (OK)';
+        else if (/NA/.test(v)) tolkning = ' (avvist)';
+        logg(`← ${v}${tolkning}`);
+      });
+      await rx.startNotifications();
+    } catch (e) { logg(`Kunne ikke slå på svar-varsler: ${e.message}`); }
+  }
+  teller = 0; // telleren starter på 00 for hver tilkobling
+  ko = Promise.resolve();
+  logg(`Klar. Skrivemodus: ${utenSvar ? 'uten svar' : 'med svar'}.`);
+  settStatus(`Tilkoblet: ${enhet.name || 'lysene'}`);
+}
+
+function vedFrakobling() {
+  tx = rx = null;
+  logg('Frakoblet.');
+  settStatus('Ikke tilkoblet');
+  oppdaterKnapper();
+}
+
+function tilHHMM(verdi) { return verdi.replace(':', '').padStart(4, '0').slice(0, 4); }
+function tidsstempel(d) {
+  return `1${d.getFullYear()}${to(d.getMonth() + 1)}${to(d.getDate())}${to(d.getHours())}${to(d.getMinutes())}${to(d.getSeconds())}`;
+}
+
+// Hendelser
+$('kobleTil').onclick = () => kobleTil(false);
+$('kobleTilAlle').onclick = () => kobleTil(true);
+$('kobleFra').onclick = () => { if (enhet && enhet.gatt.connected) enhet.gatt.disconnect(); else vedFrakobling(); };
+$('paa').onclick = () => send(['PW1', ...sisteModus], { avslutt: true });
+$('av').onclick = () => send('PW0');
+$('lysstyrke').oninput = () => { $('lysstyrkeVerdi').textContent = lysstyrke(); };
+$('fart').oninput = () => { $('fartVerdi').textContent = (fart() / 10).toFixed(1).replace('.', ','); };
+$('fastHvit').onclick = () => settModus([ptFast('hvit', lysstyrke())]);
+$('fastFarge').onclick = () => settModus([ptFast('flerfarget', lysstyrke())]);
+$('fadeHvit').onclick = () => settModus([ptFade('hvit', fart())]);
+$('fadeFarge').onclick = () => settModus([ptFade('flerfarget', fart())]);
+$('fadeBegge').onclick = () => settModus([ptFade('hvit', fart()), ptFade('flerfarget', fart())]);
+$('lagreTimer').onclick = () => {
+  const sp = `SP1${tilHHMM($('start').value)}${tilHHMM($('slutt').value)}`;
+  send([`TM${tidsstempel(new Date())}`, sp]);
+};
+$('slettTimer').onclick = () => send(['SP200000000', 'SP400000000']);
+$('sendAppkode').onclick = () => send($('appkode').value.trim(), { raa: true });
+function raaListe() { return $('raa').value.split(',').map((s) => s.trim()).filter(Boolean); }
+$('sendRaa').onclick = () => send(raaListe());
+$('sendRaaAvslutt').onclick = () => send(raaListe(), { avslutt: true });
+$('tomLogg').onclick = () => { $('logg').textContent = ''; };
+$('kopierLogg').onclick = () => navigator.clipboard && navigator.clipboard.writeText($('logg').textContent);
+
+$('stotte').textContent = navigator.bluetooth
+  ? 'Nettleseren støtter Bluetooth.'
+  : 'Denne nettleseren støtter ikke Bluetooth fra nettsider. Bruk Chrome på PC/Mac/Android, eller Bluefy på iPhone.';
+oppdaterKnapper();
+</script>
+</body>
+</html>
